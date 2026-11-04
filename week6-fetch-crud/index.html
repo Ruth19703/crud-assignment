@@ -1,0 +1,93 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRUD Posts Manager</title>
+  </head>
+
+  <body class="bg-gray-100 min-h-screen">
+    <div id="app">
+      <header class="bg-blue-700 text-white p-6">
+        <div class="max-w-5xl mx-auto">
+          <h1 class="text-3xl font-bold">CRUD Posts Manager</h1>
+          <p class="mt-2 text-blue-100">
+            Manage posts using the JSONPlaceholder API
+          </p>
+        </div>
+      </header>
+
+      <main class="max-w-5xl mx-auto p-5">
+
+        <!-- Create Post Form -->
+        <section class="bg-white p-6 rounded-lg shadow mb-6">
+          <h2 class="text-xl font-bold mb-4">Create a New Post</h2>
+
+          <form id="post-form" class="space-y-4">
+            <input
+              id="post-title"
+              type="text"
+              placeholder="Enter post title"
+              required
+              class="w-full border rounded-lg p-3"
+            />
+
+            <textarea
+              id="post-body"
+              placeholder="Write your post..."
+              required
+              rows="4"
+              class="w-full border rounded-lg p-3"
+            ></textarea>
+
+            <button
+              type="submit"
+              class="bg-blue-700 text-white px-5 py-3 rounded-lg hover:bg-blue-800"
+            >
+              Create Post
+            </button>
+          </form>
+        </section>
+
+        <!-- Filter Posts -->
+        <section class="bg-white p-6 rounded-lg shadow mb-6">
+          <label for="user-filter" class="font-semibold">
+            Filter posts by user:
+          </label>
+
+          <select
+            id="user-filter"
+            class="border rounded-lg p-3 ml-2"
+          >
+            <option value="all">All Users</option>
+            <option value="1">User 1</option>
+            <option value="2">User 2</option>
+            <option value="3">User 3</option>
+            <option value="4">User 4</option>
+            <option value="5">User 5</option>
+            <option value="6">User 6</option>
+            <option value="7">User 7</option>
+            <option value="8">User 8</option>
+            <option value="9">User 9</option>
+            <option value="10">User 10</option>
+          </select>
+        </section>
+
+        <!-- Status Messages -->
+        <p id="status" class="text-center my-5 text-gray-600">
+          Loading posts...
+        </p>
+
+        <!-- Posts List -->
+        <section
+          id="posts-container"
+          class="grid grid-cols-1 md:grid-cols-2 gap-5"
+        ></section>
+
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
