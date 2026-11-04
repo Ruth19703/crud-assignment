@@ -1,206 +1,166 @@
 
-import "./style.css";
-import { api } from "./http.js";
+import {
+    getPosts,
+    createPost,
+    updatePost,
+    deletePost
+} from "./http.js";
 
-// Get HTML elements
 const postsContainer = document.getElementById("posts-container");
 const status = document.getElementById("status");
 const postForm = document.getElementById("post-form");
-const titleInput = document.getElementById("post-title");
-const bodyInput = document.getElementById("post-body");
-const userFilter = document.getElementById("user-filter");
 
-// Application state
 let posts = [];
 
-// Display posts on the page
-function renderPosts() {
-  postsContainer.innerHTML = "";
+// Display posts on the browser
+function displayPosts() {
+    postsContainer.innerHTML = "";
 
-  if (posts.length === 0) {
-    status.textContent = "No posts found.";
-    return;
-  }
+    posts.forEach((post) => {
+        const postCard = document.createElement("div");
 
-  status.textContent = `${posts.length} posts found.`;
+        postCard.className =
+            "bg-white p-5 rounded-lg shadow hover:shadow-md";
 
-  posts.forEach((post) => {
-    const card = document.createElement("article");
+        postCard.innerHTML = `
+            <h3 class="text-lg font-bold mb-3">
+                ${post.title}
+            </h3>
 
-    card.className =
-      "bg-white p-5 rounded-lg shadow hover:shadow-md transition";
+            <p class="text-gray-600 mb-5">
+                ${post.body}
+            </p>
 
-    // Create title
-    const title = document.createElement("h2");
-    title.className = "text-xl font-bold text-blue-700 mb-3";
-    title.textContent = post.title;
+            <div class="flex gap-3">
+                <button
+                    class="edit-btn bg-yellow-500 text-white px-4 py-2 rounded"
+                    data-id="${post.id}"
+                >
+                    Edit
+                </button>
 
-    // Create body
-    const body = document.createElement("p");
-    body.className = "text-gray-600 mb-4";
-    body.textContent = post.body;
+                <button
+                    class="delete-btn bg-red-600 text-white px-4 py-2 rounded"
+                    data-id="${post.id}"
+                >
+                    Delete
+                </button>
+            </div>
+        `;
 
-    // Create user information
-    const user = document.createElement("p");
-    user.className = "text-sm text-gray-400 mb-4";
-    user.textContent = `User ID: ${post.userId}`;
-
-    // Create Edit button
-    const editButton = document.createElement("button");
-    editButton.textContent = "Edit";
-    editButton.dataset.action = "edit";
-    editButton.dataset.id = post.id;
-    editButton.className =
-      "bg-yellow-500 text-white px-4 py-2 rounded mr-2 hover:bg-yellow-600";
-
-    // Create Delete button
-    const deleteButton = document.createElement("button");
-    deleteButton.textContent = "Delete";
-    deleteButton.dataset.action = "delete";
-    deleteButton.dataset.id = post.id;
-    deleteButton.className =
-      "bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700";
-
-    // Add elements to card
-    card.append(title, body, user, editButton, deleteButton);
-
-    // Add card to the page
-    postsContainer.appendChild(card);
-  });
+        postsContainer.appendChild(postCard);
+    });
 }
 
-// GET: Load posts
+// Fetch posts when the page loads
 async function loadPosts() {
-  status.textContent = "Loading posts...";
-  postsContainer.innerHTML = "";
+    try {
+        status.textContent = "Loading posts...";
 
-  try {
-    const userId = userFilter.value;
+        posts = await getPosts();
 
-    if (userId === "all") {
-      posts = await api.getPosts();
-    } else {
-      posts = await api.getPostsByUser(userId);
+        displayPosts();
+
+        status.textContent = `${posts.length} posts loaded successfully.`;
+
+    } catch (error) {
+        status.textContent = "Failed to load posts.";
+        console.error(error);
     }
-
-    renderPosts();
-  } catch (error) {
-    status.textContent = `Error loading posts: ${error.message}`;
-  }
 }
 
-// POST: Create a new post
+// Create a new post
 postForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+    event.preventDefault();
 
-  const newPost = {
-    title: titleInput.value.trim(),
-    body: bodyInput.value.trim(),
-    userId: 1,
-  };
+    const title = document.getElementById("post-title").value;
+    const body = document.getElementById("post-body").value;
 
-  if (!newPost.title || !newPost.body) {
-    alert("Please fill in all fields.");
-    return;
-  }
+    try {
+        const newPost = await createPost({
+            title,
+            body,
+            userId: 1
+        });
 
-  status.textContent = "Creating post...";
+        posts.unshift(newPost);
 
-  try {
-    const createdPost = await api.createPost(newPost);
+        displayPosts();
 
-    // Add returned post to the top of state
-    posts.unshift(createdPost);
+        status.textContent = "Post created successfully.";
 
-    // Show the new post even if another user was selected
-    userFilter.value = "all";
+        postForm.reset();
 
-    renderPosts();
-
-    postForm.reset();
-
-    status.textContent = "Post created successfully!";
-  } catch (error) {
-    status.textContent = `Error creating post: ${error.message}`;
-  }
+    } catch (error) {
+        status.textContent = "Failed to create post.";
+        console.error(error);
+    }
 });
 
-// FILTER: Load posts when user selection changes
-userFilter.addEventListener("change", () => {
-  loadPosts();
-});
-
-// EDIT and DELETE: Handle button clicks
+// Edit and Delete posts
 postsContainer.addEventListener("click", async (event) => {
-  const button = event.target.closest("button[data-action]");
 
-  if (!button) return;
+    const id = Number(event.target.dataset.id);
 
-  const id = Number(button.dataset.id);
-  const action = button.dataset.action;
+    if (!id) return;
 
-  // Find the selected post
-  const selectedPost = posts.find((post) => post.id === id);
+    // Edit post
+    if (event.target.classList.contains("edit-btn")) {
 
-  if (!selectedPost) return;
+        const post = posts.find((item) => item.id === id);
 
-  // PATCH: Edit post title
-  if (action === "edit") {
-    const newTitle = prompt(
-      "Enter the new post title:",
-      selectedPost.title
-    );
+        const newTitle = prompt("Enter new title:", post.title);
 
-    if (newTitle === null) return;
+        if (newTitle === null || !newTitle.trim()) return;
 
-    if (!newTitle.trim()) {
-      alert("Title cannot be empty.");
-      return;
+        const newBody = prompt("Enter new content:", post.body);
+
+        if (newBody === null || !newBody.trim()) return;
+
+        try {
+            const updatedPost = await updatePost(id, {
+                title: newTitle,
+                body: newBody,
+                userId: post.userId
+            });
+
+            posts = posts.map((item) =>
+                item.id === id ? updatedPost : item
+            );
+
+            displayPosts();
+
+            status.textContent = "Post updated successfully.";
+
+        } catch (error) {
+            status.textContent = "Failed to update post.";
+            console.error(error);
+        }
     }
 
-    status.textContent = "Updating post...";
+    // Delete post
+    if (event.target.classList.contains("delete-btn")) {
 
-    try {
-      const updatedPost = await api.updatePost(id, newTitle.trim());
+        const confirmDelete = confirm(
+            "Are you sure you want to delete this post?"
+        );
 
-      // Update application state
-      posts = posts.map((post) =>
-        post.id === id
-          ? { ...post, title: updatedPost.title }
-          : post
-      );
+        if (!confirmDelete) return;
 
-      renderPosts();
+        try {
+            await deletePost(id);
 
-      status.textContent = "Post updated successfully!";
-    } catch (error) {
-      status.textContent = `Error updating post: ${error.message}`;
+            posts = posts.filter((item) => item.id !== id);
+
+            displayPosts();
+
+            status.textContent = "Post deleted successfully.";
+
+        } catch (error) {
+            status.textContent = "Failed to delete post.";
+            console.error(error);
+        }
     }
-  }
-
-  // DELETE: Delete post
-  if (action === "delete") {
-    const confirmed = confirm(
-      "Are you sure you want to delete this post?"
-    );
-
-    if (!confirmed) return;
-
-    status.textContent = "Deleting post...";
-
-    try {
-      await api.deletePost(id);
-
-      // Remove only after successful server response
-      posts = posts.filter((post) => post.id !== id);
-
-      renderPosts();
-
-      status.textContent = "Post deleted successfully!";
-    } catch (error) {
-      status.textContent = `Error deleting post: ${error.message}`;
-    }
-  }
 });
 
 // Start the application
