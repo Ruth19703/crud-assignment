@@ -1,71 +1,60 @@
 
 const BASE_URL = "https://jsonplaceholder.typicode.com";
 
-// Reusable request helper
-async function request(endpoint, options = {}) {
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    ...options,
+// GET: Fetch 10 posts
+export async function getPosts() {
+    const response = await fetch(`${BASE_URL}/posts?_limit=10`);
 
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    if (!response.ok) {
+        throw new Error("Failed to fetch posts");
+    }
 
-    // Stop requests after 8 seconds
-    signal: AbortSignal.timeout(8000),
-  });
-
-  // Check whether the request was successful
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  // DELETE and other requests may return no content
-  if (response.status === 204) {
-    return null;
-  }
-
-  return response.json();
+    return await response.json();
 }
 
-// API methods
-export const api = {
-  // GET: Fetch all posts
-  getPosts() {
-    return request("/posts?_limit=10");
-  },
-
-  // GET: Fetch posts by user
-  getPostsByUser(userId) {
-    const params = new URLSearchParams({
-      userId: userId,
+// POST: Create a new post
+export async function createPost(post) {
+    const response = await fetch(`${BASE_URL}/posts`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(post)
     });
 
-    return request(`/posts?${params.toString()}`);
-  },
+    if (!response.ok) {
+        throw new Error("Failed to create post");
+    }
 
-  // POST: Create a new post
-  createPost(post) {
-    return request("/posts", {
-      method: "POST",
-      body: JSON.stringify(post),
-    });
-  },
+    return await response.json();
+}
 
-  // PATCH: Update post title
-  updatePost(id, title) {
-    return request(`/posts/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        title: title,
-      }),
+// PUT: Update a post
+export async function updatePost(id, post) {
+    const response = await fetch(`${BASE_URL}/posts/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(post)
     });
-  },
 
-  // DELETE: Remove a post
-  deletePost(id) {
-    return request(`/posts/${id}`, {
-      method: "DELETE",
+    if (!response.ok) {
+        throw new Error("Failed to update post");
+    }
+
+    return await response.json();
+}
+
+// DELETE: Delete a post
+export async function deletePost(id) {
+    const response = await fetch(`${BASE_URL}/posts/${id}`, {
+        method: "DELETE"
     });
-  },
-};
+
+    if (!response.ok) {
+        throw new Error("Failed to delete post");
+    }
+
+    return true;
+}
